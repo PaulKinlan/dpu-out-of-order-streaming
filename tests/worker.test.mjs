@@ -278,7 +278,7 @@ describe("DOM, SVG, CSP, lockfile, and language-tone hygiene", () => {
     assert.equal(/\sstyle=/i.test(figMatch[0]), false, "Diagram must not use inline style=");
 
     assert.match(css, /container:\s*arch-diagram\s*\/\s*inline-size/);
-    assert.match(css, /@container\s+arch-diagram\s*\(min-width:\s*880px\)/);
+    assert.match(css, /@container\s+arch-diagram\s*\(min-width:\s*960px\)/);
     assert.match(css, /--paper:\s*#1c1a17/);
     assert.match(css, /\[data-embed="1"\]/);
     assert.match(appJs, /aifocus:lab-height/);

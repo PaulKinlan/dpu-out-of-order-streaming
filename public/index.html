@@ -32,23 +32,23 @@
       <p class="kicker">Track 3 · Hypermedia &amp; Islands · Cloudflare TransformStream + WICG DPU</p>
       <h1 id="page-title">DPU Out-of-Order Streaming Workbench</h1>
       <p class="lede">
-        <strong>Problem &amp; Hypothesis:</strong> Parallel generated document sections finish with widely varying latencies (80 ms bottom conclusion vs. 520 ms top summary). Streaming an immediate HTML skeleton with <code>&lt;?start id="..."?&gt;...&lt;?end?&gt;</code> markers and flushing <code>&lt;template for="..." patch-mode="replace"&gt;</code> chunks out of order lowers Time-to-First-Contentful-Section with zero framework hydration, preserves mid-stream input focus, and neutralizes injected XSS via <code>setHTML()</code> / allowlist sanitization—unless unreserved upper sections expand and cause <code>CLS &gt; 0.1</code>.
+        Pages that mix fast cached sections (80 ms) with slow database or model calls (520 ms+) normally force a choice: wait for the slowest block before painting anything, or ship client-side JS that re-renders the DOM and breaks typing focus. This workbench tests <a href="https://github.com/WICG/declarative-partial-updates" target="_blank" rel="noopener noreferrer">WICG Declarative Partial Updates</a> over a live <a href="https://developer.mozilla.org/en-US/docs/Web/API/TransformStream" target="_blank" rel="noopener noreferrer"><code>TransformStream</code></a>, streaming sections in the order they finish while measuring <a href="https://web.dev/articles/cls" target="_blank" rel="noopener noreferrer">CLS</a>, <a href="https://developer.mozilla.org/en-US/docs/Web/API/PerformanceLongAnimationFrameTiming" target="_blank" rel="noopener noreferrer">LoAF</a>, focus survival, and <a href="https://developer.mozilla.org/en-US/docs/Web/API/HTML_Sanitizer_API" target="_blank" rel="noopener noreferrer"><code>setHTML()</code></a> sanitization.
       </p>
     </section>
 
-    <section class="why-callout" aria-label="Falsifiable hypothesis signals and starting steps">
+    <section class="why-callout" aria-label="Why this matters, what it opens up, and how the tests work">
       <div class="why-callout-grid">
         <div class="why-callout-item">
-          <span class="why-label">Confirm signal</span>
-          <p>Skeleton TTFB stays under <code>100 ms</code>; <code>sec-conclusion</code> paints at ~<code>80 ms</code> while <code>sec-intro</code> finishes at ~<code>520 ms</code> in canonical reading order; focus inside the mid-stream <code>&lt;input&gt;</code> survives patching; XSS probe leaves <code>window.__pwned === undefined</code>.</p>
+          <span class="why-label">Why this matters</span>
+          <p>Traditional server rendering stalls the whole response on the slowest top section, while naive client re-renders rebuild the whole subtree on every chunk—dropping active cursor focus in form inputs and adding framework overhead.</p>
         </div>
         <div class="why-callout-item">
-          <span class="why-label">Falsify signal</span>
-          <p>Switching to <strong>Unreserved Auto-Height</strong> lets late upper patches push settled lower sections downward, producing live <code>PerformanceObserver</code> <code>CLS &gt; 0.1</code>; meanwhile an eager JS full-DOM re-render baseline churns the entire subtree and drops active focus.</p>
+          <span class="why-label">What this opens up</span>
+          <p>Streaming out-of-order HTML patches (<code>&lt;?start id="..."?&gt;...&lt;?end?&gt;</code> + <code>&lt;template for="..."&gt;</code>) over one HTTP response so fast lower sections paint immediately, late upper sections slot cleanly into reserved placeholders without layout jumps (<code>CLS ≈ 0</code>), typing focus survives every update, and untrusted chunks are stripped by <code>setHTML()</code>.</p>
         </div>
         <div class="why-callout-item">
-          <span class="why-label">What to try first</span>
-          <p>Run <strong>1. Out-of-Order Stream (Reserved)</strong>, then trigger <strong>2. Unreserved CLS Trap</strong> to observe real layout shifts, and run <strong>3. Adversarial XSS Chunk Probe</strong> to inspect stripped vectors.</p>
+          <span class="why-label">How the tests work</span>
+          <p>Click <strong>1. Run Out-of-Order Stream</strong> to watch fast chunks paint first in canonical order, click <strong>2. Trigger Unreserved CLS Trap</strong> to see real layout shifts (<code>CLS &gt; 0.1</code>) when placeholders shrink, click <strong>3. Run XSS Chunk Probe</strong> to verify stripped payloads, and run the <strong>Focus-Preservation Test</strong> against the full-DOM rebuild baseline.</p>
         </div>
       </div>
     </section>
@@ -67,9 +67,9 @@
       </div>
       <div class="try-grid">
         <article class="try-card">
-          <h3>1. Stream Out of Order (Reserved Heights)</h3>
+          <h3>1. Stream Out of Order Without Layout Jump</h3>
           <p>
-            Streams <code>GET /stream/article?delays=520,380,260,160,80</code> over a Worker <code>TransformStream</code>. Bottom Conclusion arrives first (~80 ms) while Top Summary lands last (~520 ms) with reserved heights keeping <code>CLS ≈ 0</code>.
+            Fetches <code>GET /stream/article?delays=520,380,260,160,80</code> over one chunked stream. The bottom conclusion paints at ~80 ms while the slow top summary lands last (~520 ms) inside reserved placeholders so <code>CLS ≈ 0</code>.
           </p>
           <div class="try-actions">
             <button type="button" id="try-step-1" class="primary-btn">Run Out-of-Order Stream</button>
@@ -77,9 +77,9 @@
         </article>
 
         <article class="try-card">
-          <h3>2. Reproduce Falsify Signal (CLS &gt; 0.1)</h3>
+          <h3>2. Break Layout Stability on Purpose (CLS &gt; 0.1)</h3>
           <p>
-            Disables reserved min-height skeletons (<code>Auto-Height</code>) and delays upper chunks (<code>700ms / 540ms / 360ms</code>) after the bottom settles at <code>40ms</code>, triggering measurable <code>layout-shift</code> entries.
+            Switches to <code>Auto-Height</code> placeholders and delays upper sections (<code>700ms / 540ms / 360ms</code>) after the bottom settles at <code>40ms</code>, triggering live <code>layout-shift</code> readings when late chunks push content down.
           </p>
           <div class="try-actions">
             <button type="button" id="try-step-2" class="danger-btn">Trigger Unreserved CLS Trap</button>
@@ -87,9 +87,9 @@
         </article>
 
         <article class="try-card">
-          <h3>3. Inject Adversarial XSS Chunk</h3>
+          <h3>3. Stream an Adversarial XSS Payload</h3>
           <p>
-            Enables <code>?xss=1</code> to stream an untrusted chunk containing an image error handler, an inline <code>&lt;script&gt;</code> block, and a <code>javascript:</code> link, verifying <code>setHTML()</code> / allowlist sanitization strips every vector.
+            Turns on <code>?xss=1</code> to inject an image error handler, an inline <code>&lt;script&gt;</code> tag, and a <code>javascript:</code> link, proving <code>setHTML()</code> / allowlist sanitization strips every attack vector while keeping safe text.
           </p>
           <div class="try-actions">
             <button type="button" id="try-step-3" class="secondary-btn">Run XSS Chunk Probe</button>
@@ -459,6 +459,24 @@ return new Response(renderFullHtml(intro, conclusion));</code></pre>
         </div>
       </div>
     </section>
+
+    <details class="glossary-panel">
+      <summary>Key terms &amp; further reading</summary>
+      <dl class="glossary-list">
+        <dt><a href="https://github.com/WICG/declarative-partial-updates" target="_blank" rel="noopener noreferrer">WICG Declarative Partial Updates (DPU) &#8599;</a></dt>
+        <dd>A web proposal for updating named HTML regions in place using <code>&lt;?start id="..."?&gt;...&lt;?end?&gt;</code> markers and streamed <code>&lt;template for="..."&gt;</code> chunks without client frameworks.</dd>
+        <dt><a href="https://developer.mozilla.org/en-US/docs/Web/API/HTML_Sanitizer_API" target="_blank" rel="noopener noreferrer">HTML Sanitizer API (setHTML) &#8599;</a></dt>
+        <dd>A browser API that parses untrusted HTML safely, stripping <code>&lt;script&gt;</code> tags, inline event handlers, and <code>javascript:</code> URLs before inserting nodes.</dd>
+        <dt><a href="https://web.dev/articles/cls" target="_blank" rel="noopener noreferrer">Cumulative Layout Shift (CLS) &#8599;</a></dt>
+        <dd>A Core Web Vital measuring unexpected page movement; scores under <code>0.1</code> indicate stable layouts when late upper chunks fill reserved heights.</dd>
+        <dt><a href="https://developer.mozilla.org/en-US/docs/Web/API/PerformanceLongAnimationFrameTiming" target="_blank" rel="noopener noreferrer">Long Animation Frames (LoAF) &#8599;</a></dt>
+        <dd>A browser performance entry that flags main-thread rendering stalls over 50 ms, helping compare surgical patching against full-DOM re-renders.</dd>
+        <dt><a href="https://developer.mozilla.org/en-US/docs/Web/API/TransformStream" target="_blank" rel="noopener noreferrer">TransformStream &#8599;</a></dt>
+        <dd>A Web Streams API used by the Cloudflare Worker to flush the initial skeleton immediately and push HTML patches incrementally over one HTTP response.</dd>
+        <dt><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control#no-transform" target="_blank" rel="noopener noreferrer">Anti-Buffering Headers (no-transform / X-Accel-Buffering) &#8599;</a></dt>
+        <dd>HTTP response headers that tell intermediate proxies to forward each streamed chunk immediately instead of buffering the whole response until EOF.</dd>
+      </dl>
+    </details>
   </main>
 </body>
 </html>
