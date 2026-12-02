@@ -145,7 +145,17 @@ export declare function applyDpuPatch(
 export declare function renderEagerBaselineFullSubtree(
   container: Element,
   slots: Array<{ id: string; title: string; delayMs: number; html: string | null }>,
-  options: { reserveHeights: boolean; focusValue?: string }
+  options: {
+    reserveHeights: boolean;
+    focusValue?: string;
+    preserveInputValue?: boolean;
+    inputId?: string;
+    focusLabel?: string;
+    focusPlaceholder?: string;
+    statusText?: string;
+    statusDanger?: boolean;
+    clobberCount?: number;
+  }
 ): {
   nodesRemoved: number;
   nodesInserted: number;

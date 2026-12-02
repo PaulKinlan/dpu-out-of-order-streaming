@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DPU Out-of-Order Streaming — Declarative Partial Updates Workbench</title>
+  <title>48 Hours in Lisbon — Live DPU Out-of-Order Streaming Travel Guide</title>
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
 </head>
@@ -29,10 +29,10 @@
 
   <main class="container page-main">
     <section class="hero" aria-labelledby="page-title">
-      <p class="kicker">Track 3 · Hypermedia &amp; Islands · Cloudflare TransformStream + WICG DPU</p>
-      <h1 id="page-title">DPU Out-of-Order Streaming Workbench</h1>
+      <p class="kicker">Hypermedia &amp; Islands · Cloudflare Worker TransformStream + WICG DPU</p>
+      <h1 id="page-title">48 Hours in Lisbon — Live Streaming Travel Guide</h1>
       <p class="lede">
-        Pages that mix fast cached sections (80 ms) with slow database or model calls (520 ms+) normally force a choice: wait for the slowest block before painting anything, or ship client-side JS that re-renders the DOM and breaks typing focus. This workbench tests <a href="https://github.com/WICG/declarative-partial-updates" target="_blank" rel="noopener noreferrer">WICG Declarative Partial Updates</a> over a live <a href="https://developer.mozilla.org/en-US/docs/Web/API/TransformStream" target="_blank" rel="noopener noreferrer"><code>TransformStream</code></a>, streaming sections in the order they finish while measuring <a href="https://web.dev/articles/cls" target="_blank" rel="noopener noreferrer">CLS</a>, <a href="https://developer.mozilla.org/en-US/docs/Web/API/PerformanceLongAnimationFrameTiming" target="_blank" rel="noopener noreferrer">LoAF</a>, focus survival, and <a href="https://developer.mozilla.org/en-US/docs/Web/API/HTML_Sanitizer_API" target="_blank" rel="noopener noreferrer"><code>setHTML()</code></a> sanitization.
+        Travel pages mix instant cached transit cards (80 ms) with slow live weather APIs (520 ms+). Normally the browser either waits for the slowest section before painting anything, or ships client JS that re-renders the whole DOM and drops your cursor mid-sentence. This live guide streams real out-of-order <a href="https://github.com/WICG/declarative-partial-updates" target="_blank" rel="noopener noreferrer">WICG Declarative Partial Updates</a> over one Cloudflare Worker <a href="https://developer.mozilla.org/en-US/docs/Web/API/TransformStream" target="_blank" rel="noopener noreferrer"><code>TransformStream</code></a> so you can feel <a href="https://web.dev/articles/cls" target="_blank" rel="noopener noreferrer">CLS</a>, cursor survival, and <a href="https://developer.mozilla.org/en-US/docs/Web/API/HTML_Sanitizer_API" target="_blank" rel="noopener noreferrer"><code>setHTML()</code></a> XSS blocking firsthand.
       </p>
     </section>
 
@@ -40,239 +40,235 @@
       <div class="why-callout-grid">
         <div class="why-callout-item">
           <span class="why-label">Why this matters</span>
-          <p>Traditional server rendering stalls the whole response on the slowest top section, while naive client re-renders rebuild the whole subtree on every chunk—dropping active cursor focus in form inputs and adding framework overhead.</p>
+          <p>Blocking server renders stall first paint on the slowest top widget, while naive full-DOM client re-renders rebuild active inputs on every chunk—dropping cursor focus and wiping unsaved text.</p>
         </div>
         <div class="why-callout-item">
-          <span class="why-label">What this opens up</span>
-          <p>Streaming out-of-order HTML patches (<code>&lt;?start id="..."?&gt;...&lt;?end?&gt;</code> + <code>&lt;template for="..."&gt;</code>) over one HTTP response so fast lower sections paint immediately, late upper sections slot cleanly into reserved placeholders without layout jumps (<code>CLS ≈ 0</code>), typing focus survives every update, and untrusted chunks are stripped by <code>setHTML()</code>.</p>
+          <span class="why-label">What DPU opens up</span>
+          <p>Streaming <code>&lt;?start id="..."?&gt;...&lt;?end?&gt;</code> skeletons with out-of-order <code>&lt;template for="..."&gt;</code> patches lets Local Transit paint at 80 ms, slots Weather above with <code>CLS: 0.000</code>, keeps your packing-note cursor intact, and strips hostile ad XSS via <code>setHTML()</code>.</p>
         </div>
         <div class="why-callout-item">
-          <span class="why-label">How the tests work</span>
-          <p>Click <strong>1. Run Out-of-Order Stream</strong> to watch fast chunks paint first in canonical order, click <strong>2. Trigger Unreserved CLS Trap</strong> to see real layout shifts (<code>CLS &gt; 0.1</code>) when placeholders shrink, click <strong>3. Run XSS Chunk Probe</strong> to verify stripped payloads, and run the <strong>Focus-Preservation Test</strong> against the full-DOM rebuild baseline.</p>
+          <span class="why-label">Try breaking it</span>
+          <p>Use the 4 buttons above the Lisbon guide to compare smooth reserved streaming against Auto-Height layout jumps (<code>CLS &gt; 0.1</code>), naive Full-Page JS DOM clobbering, and an injected <code>?xss=1</code> hostile review chunk.</p>
         </div>
       </div>
     </section>
 
     <nav class="lab-jump-bar" aria-label="Quick section navigation">
-      <a class="jump-pill jump-pill-demo" href="#live-demo">&#9654; Live Streaming Workbench</a>
+      <a class="jump-pill jump-pill-demo" href="#live-demo">&#9654; Live Lisbon Guide</a>
       <a class="jump-pill jump-pill-code" href="#developer-code">&lt;/&gt; How This Is Set Up</a>
     </nav>
 
-    <div id="live-demo" class="live-demo-anchor" tabindex="-1"></div>
-
-    <section class="try-section" aria-labelledby="try-heading">
-      <div class="section-header">
-        <h2 id="try-heading">3 Things To Try</h2>
-        <span id="try-feedback" class="inline-status" aria-live="polite"></span>
-      </div>
-      <div class="try-grid">
-        <article class="try-card">
-          <h3>1. Stream Out of Order Without Layout Jump</h3>
-          <p>
-            Fetches <code>GET /stream/article?delays=520,380,260,160,80</code> over one chunked stream. The bottom conclusion paints at ~80 ms while the slow top summary lands last (~520 ms) inside reserved placeholders so <code>CLS ≈ 0</code>.
-          </p>
-          <div class="try-actions">
-            <button type="button" id="try-step-1" class="primary-btn">Run Out-of-Order Stream</button>
+    <section id="live-demo" class="live-demo-shell" tabindex="-1" aria-label="48 Hours in Lisbon live streaming demo">
+      <div class="guide-showcase">
+        <header class="guide-masthead">
+          <div class="guide-masthead-copy">
+            <span class="guide-kicker">Live Streaming Travel Guide · Single HTTP/2 TransformStream</span>
+            <h2 class="guide-title">48 Hours in Lisbon</h2>
+            <p class="guide-subtitle">
+              Watch edge-cached <strong>Local Transit (80 ms)</strong> paint first at the bottom while slow <strong>Live Weather &amp; Overview (520 ms)</strong> streams into the top slot—then intentionally break layout stability, cursor focus, or chunk trust.
+            </p>
           </div>
-        </article>
-
-        <article class="try-card">
-          <h3>2. Break Layout Stability on Purpose (CLS &gt; 0.1)</h3>
-          <p>
-            Switches to <code>Auto-Height</code> placeholders and delays upper sections (<code>700ms / 540ms / 360ms</code>) after the bottom settles at <code>40ms</code>, triggering live <code>layout-shift</code> readings when late chunks push content down.
-          </p>
-          <div class="try-actions">
-            <button type="button" id="try-step-2" class="danger-btn">Trigger Unreserved CLS Trap</button>
+          <div class="guide-masthead-badges" aria-live="polite">
+            <span id="stream-state-pill" class="pill pill-neutral">Stream: Ready</span>
+            <span id="dpu-engine-badge" class="pill pill-neutral">Patcher: Ready</span>
           </div>
-        </article>
+        </header>
 
-        <article class="try-card">
-          <h3>3. Stream an Adversarial XSS Payload</h3>
-          <p>
-            Turns on <code>?xss=1</code> to inject an image error handler, an inline <code>&lt;script&gt;</code> tag, and a <code>javascript:</code> link, proving <code>setHTML()</code> / allowlist sanitization strips every attack vector while keeping safe text.
-          </p>
-          <div class="try-actions">
-            <button type="button" id="try-step-3" class="secondary-btn">Run XSS Chunk Probe</button>
-          </div>
-        </article>
-      </div>
-    </section>
+        <div class="mode-bar" role="group" aria-label="Streaming comparison modes">
+          <button type="button" id="mode-smooth-btn" class="mode-btn mode-btn-smooth is-active">
+            <span class="mode-btn-tag">1 · Smooth DPU</span>
+            <strong class="mode-btn-title">Stream Smoothly (Reserved Slot Heights)</strong>
+            <span class="mode-btn-desc">520 ms Weather fills above 80 ms Local Transit · CLS: 0.000</span>
+          </button>
 
-    <section class="panel controls-panel" aria-labelledby="controls-heading">
-      <div class="panel-header">
-        <div>
-          <h2 id="controls-heading">Stream Controls &amp; Feature-Detection Mode</h2>
-          <p class="panel-sub">Customize per-section Worker delays, toggle Native vs. Polyfill patching, switch height reservation, and race against Blocking SSR.</p>
-        </div>
-        <span id="stream-state-pill" class="pill pill-neutral">Stream: Idle</span>
-      </div>
+          <button type="button" id="mode-cls-btn" class="mode-btn mode-btn-cls">
+            <span class="mode-btn-tag">2 · Layout Shift</span>
+            <strong class="mode-btn-title">Break It: Auto-Height (Watch Page Jump!)</strong>
+            <span class="mode-btn-desc">Unreserved skeletons expand late · CLS &gt; 0.1 badge turns red</span>
+          </button>
 
-      <div id="capability-notice" class="notice-banner" role="status" aria-live="polite">
-        Detecting browser support for native Declarative Partial Updates, <code>Element.prototype.setHTML()</code> (<code>Sanitizer</code>), <code>layout-shift</code>, and <code>long-animation-frame</code>…
-      </div>
+          <button type="button" id="mode-clobber-btn" class="mode-btn mode-btn-clobber">
+            <span class="mode-btn-tag">3 · DOM Clobber</span>
+            <strong class="mode-btn-title">Break It: Full-Page JS Replace (Drop Cursor!)</strong>
+            <span class="mode-btn-desc">Re-renders DOM while typing in packing note · Loses focus &amp; text</span>
+          </button>
 
-      <form id="stream-config-form" class="config-grid">
-        <div class="field">
-          <label for="preset-select">Scenario Preset</label>
-          <select id="preset-select" name="preset">
-            <option value="out-of-order-default" selected>Default Out-of-Order (80ms -&gt; 520ms)</option>
-            <option value="cls-trap-unreserved">CLS Trap (Top Late 700ms, Unreserved)</option>
-            <option value="xss-chunk-probe">Adversarial XSS Chunk Injection</option>
-            <option value="top-down-append">In-Order Top-Down (No Upper Expansion)</option>
-            <option value="slow-tail-comparison">Slow-Tail 1200ms (vs. Blocking SSR)</option>
-          </select>
+          <button type="button" id="mode-xss-btn" class="mode-btn mode-btn-xss">
+            <span class="mode-btn-tag">4 · Sanitizer Proof</span>
+            <strong class="mode-btn-title">Inject Hostile Ad/Review XSS Chunk</strong>
+            <span class="mode-btn-desc">Streams ?xss=1 &lt;script&gt;/onerror/javascript: · Stripped safely</span>
+          </button>
         </div>
 
-        <div class="field">
-          <label for="engine-mode-select">DOM Patch &amp; Sanitizer Engine</label>
-          <select id="engine-mode-select" name="engineMode">
-            <option value="auto" selected>Auto (Native setHTML if present, else Polyfill)</option>
-            <option value="native">Native setHTML() / DPU Only (strict capability check)</option>
-            <option value="polyfill">Polyfill (DOMParser + Allowlist Node Importer)</option>
-          </select>
+        <div id="mode-feedback" class="mode-feedback" role="status" aria-live="polite">
+          Starting default out-of-order stream for 48 Hours in Lisbon…
         </div>
 
-        <div class="field">
-          <label for="height-mode-select">Skeleton Height Reservation</label>
-          <select id="height-mode-select" name="heightMode">
-            <option value="reserved" selected>Reserved Min-Height Skeletons (CLS ≈ 0)</option>
-            <option value="unreserved">Unreserved Auto-Height (Reproduces CLS &gt; 0.1)</option>
-          </select>
-        </div>
+        <section class="scorecard-grid" aria-label="Live streaming scorecard">
+          <article class="metric-card" id="card-first-paint">
+            <span class="metric-label">First Section Paint</span>
+            <strong id="metric-first-paint" class="metric-value">—</strong>
+            <span id="metric-first-paint-sub" class="metric-sub">Fastest section vs. full response</span>
+          </article>
 
-        <div class="field">
-          <label for="transport-mode-select">Worker Stream Strategy</label>
-          <select id="transport-mode-select" name="transportMode">
-            <option value="dpu" selected>Out-of-Order DPU TransformStream</option>
-            <option value="blocking">Blocking SSR (Wait for Slowest Section)</option>
-          </select>
-        </div>
-
-        <fieldset class="delay-fieldset full-span">
-          <legend>Per-Section Worker Latencies (ms, clamped 0–3000)</legend>
-          <div class="delay-inputs-grid">
-            <div class="field">
-              <label for="delay-intro">1. Top Summary (<code>sec-intro</code>)</label>
-              <input id="delay-intro" name="intro" type="number" min="0" max="3000" step="20" value="520">
+          <article class="metric-card" id="card-cls">
+            <div class="metric-label-row">
+              <span class="metric-label">Layout Shift (CLS)</span>
+              <span id="metric-cls-flag" class="cls-flag cls-flag-ok">Stable</span>
             </div>
-            <div class="field">
-              <label for="delay-intent">2. Intent Slot (<code>sec-intent</code>)</label>
-              <input id="delay-intent" name="intent" type="number" min="0" max="3000" step="20" value="380">
+            <strong id="metric-cls" class="metric-value">0.000</strong>
+            <span id="metric-cls-sub" class="metric-sub">Target &lt; 0.100 (0 shifts)</span>
+          </article>
+
+          <article class="metric-card" id="card-focus">
+            <span class="metric-label">Typing Focus Preserved</span>
+            <strong id="metric-focus" class="metric-value">Ready</strong>
+            <span id="metric-focus-sub" class="metric-sub">Type in the packing note box while streaming</span>
+          </article>
+
+          <article class="metric-card" id="card-xss">
+            <span class="metric-label">XSS Blocked</span>
+            <strong id="metric-xss" class="metric-value">Standby</strong>
+            <span id="metric-xss-sub" class="metric-sub"><code>window.__pwned === undefined</code></span>
+          </article>
+        </section>
+
+        <section class="article-stage-wrap" aria-labelledby="article-stage-heading">
+          <div class="article-stage-bar">
+            <div>
+              <h3 id="article-stage-heading" class="article-stage-heading">Live Travel Guide Document</h3>
+              <span id="article-stage-mode-note" class="article-stage-sub">Surgical <code>&lt;?start id="..."?&gt;...&lt;?end?&gt;</code> Comment-range patching</span>
             </div>
-            <div class="field">
-              <label for="delay-bench">3. Benchmark (<code>sec-bench</code>)</label>
-              <input id="delay-bench" name="bench" type="number" min="0" max="3000" step="20" value="260">
-            </div>
-            <div class="field">
-              <label for="delay-notes">4. Edge Notes (<code>sec-notes</code>)</label>
-              <input id="delay-notes" name="notes" type="number" min="0" max="3000" step="20" value="160">
-            </div>
-            <div class="field">
-              <label for="delay-conclusion">5. Conclusion (<code>sec-conclusion</code>)</label>
-              <input id="delay-conclusion" name="conclusion" type="number" min="0" max="3000" step="20" value="80">
-            </div>
+            <span id="arrival-sequence-pill" class="pill pill-neutral">Arrival order: waiting…</span>
           </div>
-        </fieldset>
 
-        <div class="field full-span checkbox-field">
-          <label class="checkbox-label" for="xss-probe-toggle">
-            <input id="xss-probe-toggle" type="checkbox">
-            <span>Inject adversarial XSS chunk (<code>?xss=1</code>: image error handler, <code>&lt;script&gt;</code> tag, and <code>javascript:</code> href)</span>
-          </label>
-        </div>
-
-        <div class="form-actions full-span">
-          <button type="submit" id="run-stream-btn" class="primary-btn">Run Live Stream</button>
-          <button type="button" id="run-blocking-btn" class="secondary-btn">Race Blocking SSR Baseline</button>
-          <button type="button" id="test-focus-btn" class="secondary-btn">Run Automated Focus-Preservation Test</button>
-          <a id="raw-stream-link" class="link-btn" href="/stream/article?format=document&delays=520,380,260,160,80" target="_blank" rel="noopener noreferrer">Open Raw HTTP Stream ↗</a>
-        </div>
-      </form>
-    </section>
-
-    <section class="metrics-strip" aria-label="Live streaming telemetry metrics">
-      <article class="metric-card">
-        <span class="metric-label">TTFB / First Section</span>
-        <strong id="metric-ttfb" class="metric-value">—</strong>
-        <span id="metric-ttfb-sub" class="metric-sub">Skeleton arrival vs. fastest patch</span>
-      </article>
-      <article class="metric-card">
-        <span class="metric-label">Out-of-Order Inversions</span>
-        <strong id="metric-inversions" class="metric-value">—</strong>
-        <span id="metric-order-sub" class="metric-sub">Canonical reading order check</span>
-      </article>
-      <article class="metric-card">
-        <span class="metric-label">Live CLS (Observer)</span>
-        <strong id="metric-cls" class="metric-value">0.000</strong>
-        <span id="metric-cls-sub" class="metric-sub">Target &lt; 0.100 (0 shifts)</span>
-      </article>
-      <article class="metric-card">
-        <span class="metric-label">DPU vs. Eager JS Churn</span>
-        <strong id="metric-churn" class="metric-value">—</strong>
-        <span id="metric-loaf-sub" class="metric-sub">Task time &amp; LoAF entries</span>
-      </article>
-      <article class="metric-card">
-        <span class="metric-label">Mid-Stream Focus</span>
-        <strong id="metric-focus" class="metric-value">—</strong>
-        <span id="metric-focus-sub" class="metric-sub">DPU range vs. Eager re-render</span>
-      </article>
-      <article class="metric-card">
-        <span class="metric-label">XSS Sanitizer Proof</span>
-        <strong id="metric-xss" class="metric-value">Idle</strong>
-        <span id="metric-xss-sub" class="metric-sub"><code>window.__pwned === undefined</code></span>
-      </article>
-    </section>
-
-    <section class="preview-split" aria-label="Live DPU streaming preview versus eager JS full-DOM re-render baseline">
-      <article class="panel preview-panel" aria-labelledby="dpu-preview-heading">
-        <div class="panel-header">
-          <div>
-            <h2 id="dpu-preview-heading">Live DPU Streaming Receiver</h2>
-            <p class="panel-sub">Surgical <code>&lt;?start id="..."?&gt;...&lt;?end?&gt;</code> Comment-range patching via <code>fetch().body.getReader()</code></p>
+          <div id="dpu-preview-root" class="stream-stage" data-reserve="1" aria-live="polite">
+            <p class="stage-empty">Streaming 48 Hours in Lisbon from <code>GET /stream/article</code>…</p>
           </div>
-          <span id="dpu-engine-badge" class="pill pill-neutral">Engine: Ready</span>
-        </div>
-        <div id="dpu-preview-root" class="stream-stage" data-reserve="1" aria-live="polite">
-          <p class="stage-empty">Click <strong>Run Live Stream</strong> above to stream real out-of-order DPU chunks from <code>GET /stream/article</code>.</p>
-        </div>
-      </article>
-
-      <article class="panel preview-panel" aria-labelledby="baseline-preview-heading">
-        <div class="panel-header">
-          <div>
-            <h2 id="baseline-preview-heading">Eager JS Full-DOM Re-Render Baseline</h2>
-            <p class="panel-sub">Rebuilds the entire container subtree on every arriving chunk to measure DOM churn, task time, and focus loss</p>
-          </div>
-          <span id="baseline-stats-badge" class="pill pill-neutral">Baseline: Ready</span>
-        </div>
-        <div id="baseline-preview-root" class="stream-stage" data-reserve="1" aria-live="polite">
-          <p class="stage-empty">Runs in parallel on the exact same arriving chunks for a direct side-by-side comparison.</p>
-        </div>
-      </article>
-    </section>
-
-    <section class="inspector-section" aria-labelledby="inspector-heading">
-      <div class="section-header">
-        <h2 id="inspector-heading">Wire Stream, Sanitizer &amp; Observer Inspector</h2>
-        <span id="wire-summary-pill" class="mono-label">0 chunks received</span>
+        </section>
       </div>
 
-      <div class="accordion-group">
-        <details class="inspector-details" name="wire" open>
-          <summary>1. Chronological Chunk Arrival Timeline &amp; Raw HTTP Stream</summary>
-          <div class="details-body">
+      <details id="inspector-drawer" class="inspector-drawer">
+        <summary>
+          <span class="drawer-summary-title">Customize Section Delays &amp; Inspect Raw &lt;?start&gt;/&lt;template for&gt; Stream</span>
+          <span id="wire-summary-pill" class="mono-label">0 chunks received</span>
+        </summary>
+
+        <div class="drawer-body">
+          <div id="capability-notice" class="notice-banner" role="status" aria-live="polite">
+            Detecting browser support for native Declarative Partial Updates, <code>Element.prototype.setHTML()</code> (<code>Sanitizer</code>), <code>layout-shift</code>, and <code>long-animation-frame</code>…
+          </div>
+
+          <form id="stream-config-form" class="config-grid">
+            <fieldset class="delay-fieldset full-span">
+              <legend>Per-Section Worker Latencies (0–2000 ms)</legend>
+              <div class="slider-grid">
+                <div class="slider-field">
+                  <div class="slider-label-row">
+                    <label for="delay-intro">1. Weather &amp; Overview (<code>sec-intro</code>)</label>
+                    <output id="delay-intro-out" for="delay-intro" class="slider-output">520 ms</output>
+                  </div>
+                  <input id="delay-intro" name="intro" type="range" min="0" max="2000" step="20" value="520">
+                </div>
+
+                <div class="slider-field">
+                  <div class="slider-label-row">
+                    <label for="delay-intent">2. Day 1 Alfama (<code>sec-intent</code>)</label>
+                    <output id="delay-intent-out" for="delay-intent" class="slider-output">380 ms</output>
+                  </div>
+                  <input id="delay-intent" name="intent" type="range" min="0" max="2000" step="20" value="380">
+                </div>
+
+                <div class="slider-field">
+                  <div class="slider-label-row">
+                    <label for="delay-bench">3. Fares &amp; Transit Table (<code>sec-bench</code>)</label>
+                    <output id="delay-bench-out" for="delay-bench" class="slider-output">260 ms</output>
+                  </div>
+                  <input id="delay-bench" name="bench" type="range" min="0" max="2000" step="20" value="260">
+                </div>
+
+                <div class="slider-field">
+                  <div class="slider-label-row">
+                    <label for="delay-notes">4. Where to Eat (<code>sec-notes</code>)</label>
+                    <output id="delay-notes-out" for="delay-notes" class="slider-output">160 ms</output>
+                  </div>
+                  <input id="delay-notes" name="notes" type="range" min="0" max="2000" step="20" value="160">
+                </div>
+
+                <div class="slider-field">
+                  <div class="slider-label-row">
+                    <label for="delay-conclusion">5. Local Transit (<code>sec-conclusion</code>)</label>
+                    <output id="delay-conclusion-out" for="delay-conclusion" class="slider-output">80 ms</output>
+                  </div>
+                  <input id="delay-conclusion" name="conclusion" type="range" min="0" max="2000" step="20" value="80">
+                </div>
+              </div>
+            </fieldset>
+
+            <div class="field">
+              <label for="transport-mode-select">Worker Stream Strategy</label>
+              <select id="transport-mode-select" name="transportMode">
+                <option value="dpu" selected>Out-of-Order DPU TransformStream</option>
+                <option value="blocking">Blocking SSR (Wait for Slowest Section)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="patch-strategy-select">Client DOM Patch Strategy</label>
+              <select id="patch-strategy-select" name="patchStrategy">
+                <option value="dpu" selected>Surgical DPU Comment-Range Patch (Preserves Focus)</option>
+                <option value="eager-replace">Naive Full-Page JS Replace (Clobbers DOM &amp; Focus)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="height-mode-select">Skeleton Height Reservation</label>
+              <select id="height-mode-select" name="heightMode">
+                <option value="reserved" selected>Reserved Slot Heights (CLS ≈ 0)</option>
+                <option value="unreserved">Auto-Height Unreserved (Triggers CLS &gt; 0.1)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="engine-mode-select">HTML Sanitizer Engine</label>
+              <select id="engine-mode-select" name="engineMode">
+                <option value="auto" selected>Auto (Native setHTML if present, else Polyfill)</option>
+                <option value="native">Native setHTML() / DPU Only (strict capability check)</option>
+                <option value="polyfill">Polyfill (DOMParser + Allowlist Node Importer)</option>
+              </select>
+            </div>
+
+            <div class="field full-span checkbox-field">
+              <label class="checkbox-label" for="xss-probe-toggle">
+                <input id="xss-probe-toggle" type="checkbox">
+                <span>Inject hostile third-party ad/review chunk (<code>?xss=1</code>: image <code>onerror</code>, <code>&lt;script&gt;</code>, and <code>javascript:</code> link)</span>
+              </label>
+            </div>
+
+            <div class="form-actions full-span">
+              <button type="submit" id="run-stream-btn" class="primary-btn">Run Custom Stream</button>
+              <button type="button" id="run-blocking-btn" class="secondary-btn">Race Blocking SSR Baseline</button>
+              <a id="raw-stream-link" class="link-btn" href="/stream/article?format=document&delays=520,380,260,160,80" target="_blank" rel="noopener noreferrer">Open Raw HTTP Stream ↗</a>
+            </div>
+          </form>
+
+          <div class="drawer-section">
+            <div class="section-header">
+              <h3 class="sub-heading">Chronological Chunk Arrival Timeline</h3>
+              <span id="order-inversions-label" class="mono-label">0 out-of-order inversions</span>
+            </div>
             <div class="table-wrap">
               <table class="timeline-table">
                 <thead>
                   <tr>
                     <th scope="col">Seq</th>
                     <th scope="col">Section ID</th>
-                    <th scope="col">Doc Slot</th>
+                    <th scope="col">Guide Slot</th>
                     <th scope="col">Configured Delay</th>
                     <th scope="col">Arrived At</th>
                     <th scope="col">Bytes</th>
-                    <th scope="col">DPU Patch</th>
-                    <th scope="col">Eager Rebuild</th>
+                    <th scope="col">Patch Mode</th>
+                    <th scope="col">DOM Ops</th>
                   </tr>
                 </thead>
                 <tbody id="chunk-timeline-tbody">
@@ -280,66 +276,70 @@
                 </tbody>
               </table>
             </div>
-            <h3 class="sub-heading">Raw HTTP Response Headers &amp; Streamed Chunks</h3>
-            <pre tabindex="0" class="code-view wire-pre"><code id="wire-raw-output" data-lang="html">Waiting for GET /stream/article…</code></pre>
           </div>
-        </details>
 
-        <details class="inspector-details" name="wire">
-          <summary>2. Adversarial XSS Sanitizer Telemetry &amp; Vector Audit</summary>
-          <div class="details-body">
-            <div class="inspector-split">
-              <div>
-                <h3 class="sub-heading">Sanitizer Telemetry Summary</h3>
-                <pre tabindex="0" class="code-view compact-pre"><code id="xss-telemetry-json" data-lang="json">Enable "Inject adversarial XSS chunk" or click "Run XSS Chunk Probe" to inspect stripped elements, event attributes, and protocols.</code></pre>
+          <div class="accordion-group">
+            <details class="inspector-details" name="wire" open>
+              <summary>1. Raw HTTP Headers &amp; Streamed &lt;?start&gt; / &lt;template for&gt; Wire Chunks</summary>
+              <div class="details-body">
+                <pre tabindex="0" class="code-view wire-pre"><code id="wire-raw-output" data-lang="html">Waiting for GET /stream/article…</code></pre>
               </div>
-              <div>
-                <h3 class="sub-heading">Raw Untrusted Chunk Received on Wire (Inert Text Display)</h3>
-                <pre tabindex="0" class="code-view compact-pre"><code id="xss-raw-chunk" data-lang="html">No adversarial chunk received yet.</code></pre>
+            </details>
+
+            <details class="inspector-details" name="wire">
+              <summary>2. Hostile XSS Sanitizer Telemetry &amp; Vector Audit</summary>
+              <div class="details-body">
+                <div class="inspector-split">
+                  <div>
+                    <h4 class="sub-heading">Sanitizer Telemetry Summary</h4>
+                    <pre tabindex="0" class="code-view compact-pre"><code id="xss-telemetry-json" data-lang="json">Click "Inject Hostile Ad/Review XSS Chunk" or enable ?xss=1 to inspect stripped elements, event attributes, and protocols.</code></pre>
+                  </div>
+                  <div>
+                    <h4 class="sub-heading">Raw Untrusted Chunk Received on Wire (Inert Text Display)</h4>
+                    <pre tabindex="0" class="code-view compact-pre"><code id="xss-raw-chunk" data-lang="html">No hostile chunk received yet.</code></pre>
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-        </details>
+            </details>
 
-        <details class="inspector-details" name="wire">
-          <summary>3. PerformanceObserver Log (CLS layout-shift &amp; LoAF Entries)</summary>
-          <div class="details-body">
-            <div class="inspector-toolbar">
-              <span id="obs-counts-label" class="mono-label">0 layout-shift entries · 0 LoAF entries</span>
-              <button type="button" id="reset-obs-btn" class="secondary-btn">Reset Observer Counters</button>
-            </div>
-            <pre tabindex="0" class="code-view wire-pre"><code id="observer-log-output" data-lang="json">Waiting for layout-shift or long-animation-frame entries…</code></pre>
-          </div>
-        </details>
+            <details class="inspector-details" name="wire">
+              <summary>3. PerformanceObserver Log (CLS layout-shift &amp; LoAF Entries)</summary>
+              <div class="details-body">
+                <div class="inspector-toolbar">
+                  <span id="obs-counts-label" class="mono-label">0 layout-shift entries · 0 LoAF entries</span>
+                  <button type="button" id="reset-obs-btn" class="secondary-btn">Reset Observer Counters</button>
+                </div>
+                <pre tabindex="0" class="code-view wire-pre"><code id="observer-log-output" data-lang="json">Waiting for layout-shift or long-animation-frame entries…</code></pre>
+              </div>
+            </details>
 
-        <details class="inspector-details" name="wire">
-          <summary>4. Active Receiver &amp; Sanitizer Module Source (public/lib/dpu-stream.js)</summary>
-          <div class="details-body">
-            <pre tabindex="0" class="code-view wire-pre"><code id="lib-source-code" data-lang="js">Loading /lib/dpu-stream.js…</code></pre>
+            <details class="inspector-details" name="wire">
+              <summary>4. Active Receiver &amp; Sanitizer Module Source (public/lib/dpu-stream.js)</summary>
+              <div class="details-body">
+                <pre tabindex="0" class="code-view wire-pre"><code id="lib-source-code" data-lang="js">Loading /lib/dpu-stream.js…</code></pre>
+              </div>
+            </details>
           </div>
-        </details>
-      </div>
-    </section>
+        </div>
+      </details>
 
-    <section class="concept-grid" aria-label="Core architecture concepts">
-      <article class="concept-card">
-        <h2>1. The Problem</h2>
-        <p>
-          Generated pages combine fast cached blocks (80 ms) with slow model or database sections (500–4000 ms). Blocking SSR stalls TTFB until the slowest section completes, while client-side SPAs ship hydration JS that often rebuilds subtrees and drops active focus.
-        </p>
-      </article>
-      <article class="concept-card">
-        <h2>2. The Mechanism</h2>
-        <p>
-          A Cloudflare Worker <code>TransformStream</code> flushes the document skeleton immediately with <code>&lt;?start id="..."?&gt;...&lt;?end?&gt;</code> markers, then writes <code>&lt;template for="..." patch-mode="replace"&gt;</code> chunks as parallel generators complete out of order.
-        </p>
-      </article>
-      <article class="concept-card">
-        <h2>3. The Boundary &amp; Risks</h2>
-        <p>
-          Untrusted streamed patches require <code>setHTML()</code> / strict allowlist sanitization to strip <code>&lt;script&gt;</code>, <code>on*</code>, and <code>javascript:</code> vectors, and upper-document patches require reserved skeleton heights to keep <code>CLS &lt; 0.1</code>.
-        </p>
-      </article>
+      <details class="glossary-panel">
+        <summary>Key terms &amp; further reading</summary>
+        <dl class="glossary-list">
+          <dt><a href="https://github.com/WICG/declarative-partial-updates" target="_blank" rel="noopener noreferrer">WICG Declarative Partial Updates (DPU) &#8599;</a></dt>
+          <dd>A web proposal for updating named HTML regions in place using <code>&lt;?start id="..."?&gt;...&lt;?end?&gt;</code> markers and streamed <code>&lt;template for="..."&gt;</code> chunks without client frameworks.</dd>
+          <dt><a href="https://developer.mozilla.org/en-US/docs/Web/API/HTML_Sanitizer_API" target="_blank" rel="noopener noreferrer">HTML Sanitizer API (setHTML) &#8599;</a></dt>
+          <dd>A browser API that parses untrusted HTML safely, stripping <code>&lt;script&gt;</code> tags, inline event handlers, and <code>javascript:</code> URLs before inserting nodes.</dd>
+          <dt><a href="https://web.dev/articles/cls" target="_blank" rel="noopener noreferrer">Cumulative Layout Shift (CLS) &#8599;</a></dt>
+          <dd>A Core Web Vital measuring unexpected page movement; scores under <code>0.1</code> confirm reserved slot heights prevented late upper chunks from shoving settled content down.</dd>
+          <dt><a href="https://developer.mozilla.org/en-US/docs/Web/API/PerformanceLongAnimationFrameTiming" target="_blank" rel="noopener noreferrer">Long Animation Frames (LoAF) &#8599;</a></dt>
+          <dd>A browser performance entry that flags main-thread rendering stalls over 50 ms, helping compare surgical patching against full-DOM replacements.</dd>
+          <dt><a href="https://developer.mozilla.org/en-US/docs/Web/API/TransformStream" target="_blank" rel="noopener noreferrer">TransformStream &#8599;</a></dt>
+          <dd>A Web Streams API used by the Cloudflare Worker to flush the initial skeleton immediately and push HTML patches incrementally over one HTTP response.</dd>
+          <dt><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control#no-transform" target="_blank" rel="noopener noreferrer">Anti-Buffering Headers (no-transform / X-Accel-Buffering) &#8599;</a></dt>
+          <dd>HTTP response headers instructing intermediate proxies to forward each streamed chunk immediately instead of buffering until EOF.</dd>
+        </dl>
+      </details>
     </section>
 
     <figure class="diagram-card" aria-labelledby="arch-title">
@@ -356,8 +356,8 @@
             <h3 class="arch-node-title">Worker <code>TransformStream</code> <code class="arch-inline-file">src/worker.ts</code></h3>
             <code class="arch-code-pill">GET /stream/article?delays=520,380,260,160,80</code>
             <ul class="arch-bullets">
-              <li>Flushes skeleton immediately with <code>&lt;?start id="..."?&gt;...&lt;?end?&gt;</code> markers and <code>X-Accel-Buffering: no</code></li>
-              <li>Parallel timers write <code>&lt;template for="..." patch-mode="replace"&gt;</code> in completion order (80 ms -&gt; 520 ms)</li>
+              <li>Flushes Lisbon guide skeleton immediately with <code>&lt;?start id="..."?&gt;...&lt;?end?&gt;</code> markers and <code>X-Accel-Buffering: no</code></li>
+              <li>Parallel timers write <code>&lt;template for="..." patch-mode="replace"&gt;</code> as each API finishes (Local Transit 80 ms -&gt; Weather 520 ms)</li>
             </ul>
           </section>
 
@@ -389,21 +389,21 @@
 
           <div class="arch-outcomes" aria-label="Confirm and Falsify outcomes">
             <section class="arch-node arch-node-allow" aria-label="Confirm Signal">
-              <span class="arch-status arch-status-allow">CONFIRM SIGNAL</span>
+              <span class="arch-status arch-status-allow">SMOOTH DPU SIGNAL</span>
               <h3 class="arch-node-title">Surgical Patch + Sanitized + Reserved</h3>
-              <code class="arch-code-pill arch-code-allow">CLS ≈ 0.000 · Focus Preserved · __pwned === undefined</code>
+              <code class="arch-code-pill arch-code-allow">CLS 0.000 · Cursor Intact · __pwned === undefined</code>
               <div class="arch-chip-row" aria-label="Verified properties">
-                <span class="arch-chip">TTFB &lt; 100ms</span>
-                <span class="arch-chip">0 B Framework JS</span>
+                <span class="arch-chip">Local Transit 80ms</span>
+                <span class="arch-chip">0 Focus Drops</span>
                 <span class="arch-chip">XSS Stripped</span>
               </div>
             </section>
 
-            <section class="arch-node arch-node-deny" aria-label="Falsify Signal">
-              <span class="arch-status arch-status-deny">FALSIFY SIGNAL</span>
-              <h3 class="arch-node-title">Unreserved Upper Expansion / Full Rebuild</h3>
-              <code class="arch-code-pill arch-code-deny">CLS &gt; 0.1 · Eager Baseline Drops Focus</code>
-              <p class="arch-note">Late top sections expanding above settled content cause real layout shifts unless heights are reserved or appended below.</p>
+            <section class="arch-node arch-node-deny" aria-label="Break-It Signal">
+              <span class="arch-status arch-status-deny">BREAK-IT SIGNAL</span>
+              <h3 class="arch-node-title">Auto-Height Jump / Full-Page JS Replace</h3>
+              <code class="arch-code-pill arch-code-deny">CLS &gt; 0.1 ("Page Jumped!") · Packing Note Wiped</code>
+              <p class="arch-note">Late Weather chunks expanding above settled Local Transit trigger real layout shifts, while full-DOM replacement drops active input focus.</p>
             </section>
           </div>
         </div>
@@ -420,7 +420,7 @@
       </section>
 
       <figcaption>
-        Out-of-order chunks stream directly from a Cloudflare Worker <code>TransformStream</code> into surgical Comment-bounded DOM ranges while live observers track CLS, LoAF, focus continuity, and sanitizer vector removal.
+        Out-of-order sections for 48 Hours in Lisbon stream directly from a Cloudflare Worker <code>TransformStream</code> into surgical Comment-bounded DOM ranges while live observers track CLS, LoAF, focus continuity, and sanitizer vector removal.
       </figcaption>
     </figure>
 
@@ -440,43 +440,25 @@
       </div>
       <div class="blueprint-compare">
         <div class="blueprint-col">
-          <span class="blueprint-col-label blueprint-label-today">Blocking SSR (Stalls on Slowest Section)</span>
-          <pre class="code-view blueprint-code" tabindex="0"><code data-lang="js">// TTFB blocked until slowest generator (520ms) finishes
-const [intro, intent, bench, notes, conclusion] =
-  await Promise.all(generators.map((g) =&gt; g.run()));
-return new Response(renderFullHtml(intro, conclusion));</code></pre>
+          <span class="blueprint-col-label blueprint-label-today">Blocking SSR (Stalls on 520 ms Weather API)</span>
+          <pre class="code-view blueprint-code" tabindex="0"><code data-lang="js">// TTFB blocked until slowest API (520ms Weather) finishes
+const [weather, day1, fares, dining, transit] =
+  await Promise.all(sections.map((s) =&gt; s.fetch()));
+return new Response(renderFullGuide(weather, transit));</code></pre>
         </div>
         <div class="blueprint-col">
           <span class="blueprint-col-label blueprint-label-new">WICG DPU TransformStream (Out-of-Order + Sanitized)</span>
           <pre class="code-view blueprint-code" tabindex="0"><code data-lang="html">&lt;!-- Flushed at TTFB ~10ms --&gt;
-&lt;section data-slot-id="sec-intro"&gt;&lt;?start id="sec-intro"?&gt;Pending…&lt;?end?&gt;&lt;/section&gt;
-&lt;section data-slot-id="sec-conclusion"&gt;&lt;?start id="sec-conclusion"?&gt;Pending…&lt;?end?&gt;&lt;/section&gt;
+&lt;section data-slot-id="sec-intro"&gt;&lt;?start id="sec-intro"?&gt;Weather loading…&lt;?end?&gt;&lt;/section&gt;
+&lt;section data-slot-id="sec-conclusion"&gt;&lt;?start id="sec-conclusion"?&gt;Transit loading…&lt;?end?&gt;&lt;/section&gt;
 
-&lt;!-- Flushed at 80ms (arrives before sec-intro) --&gt;
+&lt;!-- Flushed at 80ms (arrives before 520ms Weather) --&gt;
 &lt;template for="sec-conclusion" patch-mode="replace"&gt;
-  &lt;article&gt;Conclusion ready while top intro is still generating.&lt;/article&gt;
+  &lt;article&gt;Local Transit ready while Live Weather is still streaming.&lt;/article&gt;
 &lt;/template&gt;</code></pre>
         </div>
       </div>
     </section>
-
-    <details class="glossary-panel">
-      <summary>Key terms &amp; further reading</summary>
-      <dl class="glossary-list">
-        <dt><a href="https://github.com/WICG/declarative-partial-updates" target="_blank" rel="noopener noreferrer">WICG Declarative Partial Updates (DPU) &#8599;</a></dt>
-        <dd>A web proposal for updating named HTML regions in place using <code>&lt;?start id="..."?&gt;...&lt;?end?&gt;</code> markers and streamed <code>&lt;template for="..."&gt;</code> chunks without client frameworks.</dd>
-        <dt><a href="https://developer.mozilla.org/en-US/docs/Web/API/HTML_Sanitizer_API" target="_blank" rel="noopener noreferrer">HTML Sanitizer API (setHTML) &#8599;</a></dt>
-        <dd>A browser API that parses untrusted HTML safely, stripping <code>&lt;script&gt;</code> tags, inline event handlers, and <code>javascript:</code> URLs before inserting nodes.</dd>
-        <dt><a href="https://web.dev/articles/cls" target="_blank" rel="noopener noreferrer">Cumulative Layout Shift (CLS) &#8599;</a></dt>
-        <dd>A Core Web Vital measuring unexpected page movement; scores under <code>0.1</code> indicate stable layouts when late upper chunks fill reserved heights.</dd>
-        <dt><a href="https://developer.mozilla.org/en-US/docs/Web/API/PerformanceLongAnimationFrameTiming" target="_blank" rel="noopener noreferrer">Long Animation Frames (LoAF) &#8599;</a></dt>
-        <dd>A browser performance entry that flags main-thread rendering stalls over 50 ms, helping compare surgical patching against full-DOM re-renders.</dd>
-        <dt><a href="https://developer.mozilla.org/en-US/docs/Web/API/TransformStream" target="_blank" rel="noopener noreferrer">TransformStream &#8599;</a></dt>
-        <dd>A Web Streams API used by the Cloudflare Worker to flush the initial skeleton immediately and push HTML patches incrementally over one HTTP response.</dd>
-        <dt><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control#no-transform" target="_blank" rel="noopener noreferrer">Anti-Buffering Headers (no-transform / X-Accel-Buffering) &#8599;</a></dt>
-        <dd>HTTP response headers that tell intermediate proxies to forward each streamed chunk immediately instead of buffering the whole response until EOF.</dd>
-      </dl>
-    </details>
   </main>
 </body>
 </html>

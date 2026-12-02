@@ -284,12 +284,33 @@ describe("DOM, SVG, CSP, lockfile, and language-tone hygiene", () => {
     assert.match(appJs, /aifocus:lab-height/);
     assert.match(appJs, /ResizeObserver/);
 
-    // Verify all external links have rel="noopener noreferrer"
+    // Verify all external links have rel="noopener noreferrer" and target="_blank"
     const externalLinks = html.match(/<a\b[^>]*href="https?:\/\/[^"]*"[^>]*>/gi) || [];
     assert.ok(externalLinks.length >= 4);
     for (const tag of externalLinks) {
       assert.match(tag, /rel="noopener noreferrer"/, `Missing rel="noopener noreferrer" on ${tag}`);
+      assert.match(tag, /target="_blank"/, `Missing target="_blank" on ${tag}`);
     }
+
+    // Verify CSS hygiene and Lisbon travel guide showcase structure
+    assert.equal(/overflow-wrap:\s*anywhere/i.test(css), false, "CSS must not use overflow-wrap: anywhere");
+    assert.equal(/word-break:\s*break-all/i.test(css), false, "CSS must not use word-break: break-all");
+    assert.match(css, /th\s*\{[^}]*white-space:\s*nowrap/i);
+    assert.match(html, /48 Hours in Lisbon/);
+    assert.match(html, /Stream Smoothly \(Reserved Slot Heights\)/);
+    assert.match(html, /Break It: Auto-Height \(Watch Page Jump!\)/);
+    assert.match(html, /Break It: Full-Page JS Replace \(Drop Cursor!\)/);
+    assert.match(html, /Inject Hostile Ad\/Review XSS Chunk/);
+    assert.match(html, /Customize Section Delays &amp; Inspect Raw/);
+    assert.match(html, /<div class="table-wrap">\s*<table class="timeline-table">/);
+
+    const liveDemoMatch = html.match(/<section id="live-demo"[\s\S]*?<\/section>\s*<figure class="diagram-card"/);
+    assert.ok(liveDemoMatch, "Expected #live-demo section before architecture diagram");
+    assert.match(
+      liveDemoMatch[0],
+      /<details class="glossary-panel">/,
+      "Expected collapsible <details class=\"glossary-panel\"> inside #live-demo"
+    );
   });
 
   it("uses plain technical prose with zero anthropomorphism and zero airlock-proxy in lockfile", () => {

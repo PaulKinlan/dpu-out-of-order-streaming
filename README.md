@@ -1,18 +1,19 @@
-# DPU Out-of-Order Streaming Workbench
+# 48 Hours in Lisbon — Live DPU Out-of-Order Streaming Guide
 
-Standalone Cloudflare Worker lab for **Track 3 (`hypermedia-and-islands`)** testing WICG Declarative Partial Updates (`<?start id="..."?>...<?end?>` + `<template for="..." patch-mode="replace">`) streamed out of order over a Worker `TransformStream`, paired with `setHTML()` / strict allowlist sanitization, live CLS/LoAF observers, and mid-stream focus preservation.
+Standalone Cloudflare Worker lab for **Track 3 (`hypermedia-and-islands`)** demonstrating WICG Declarative Partial Updates (`<?start id="..."?>...<?end?>` + `<template for="..." patch-mode="replace">`) as a real **"48 Hours in Lisbon — Live Streaming Travel Guide"** streamed over a Worker `TransformStream`, paired with `setHTML()` / strict allowlist XSS sanitization, live `PerformanceObserver` CLS/LoAF metrics, and mid-stream packing-note cursor preservation.
 
-## Falsifiable Hypothesis
+## Interactive Modes
 
-- **Claim:** Streaming an immediate HTML skeleton with `<?start id="..."?>...<?end?>` markers and flushing `<template for="...">` chunks out of order over a single chunked HTTP response lowers Time-to-First-Contentful-Section for parallel variable-latency section generators with zero client framework JS, preserves active input focus via surgical Comment-range patching, and strips injected executable XSS vectors (`<script>`, `on*`, `javascript:`) via `setHTML()` / allowlist sanitization.
-- **Confirm Signal:** Skeleton TTFB stays under `100 ms`; fast lower sections (`sec-conclusion` at `80 ms`) paint before slow upper sections (`sec-intro` at `520 ms`) while landing in canonical reading order; focus inside the mid-stream `<input>` survives every patch; adversarial XSS chunk leaves `window.__pwned === undefined`.
-- **Falsify Signal:** Switching to **Unreserved Auto-Height** causes late upper patches to push settled lower sections downward (`CLS > 0.1` recorded by `PerformanceObserver`), and an eager JS full-DOM re-render baseline churns the entire subtree and drops active focus.
+1. **Stream Smoothly (Reserved Slot Heights)** — Edge-cached Local Transit (`80 ms`) paints first at the bottom while Live Lisbon Weather & Overview (`520 ms`) fills above into reserved slot heights (`CLS: 0.000`) and surgical Comment-range patching keeps the packing-note cursor intact.
+2. **Break It: Auto-Height (Watch Page Jump!)** — Turns off slot height reservations so late upper sections expand above already-settled Local Transit (`CLS > 0.1` turns the scorecard badge bright red `"Page Jumped!"`).
+3. **Break It: Full-Page JS Replace (Drop Cursor!)** — Re-renders the full article DOM subtree on every incoming chunk while typing in the embedded **"Type your Lisbon packing note while it loads"** input, visibly dropping cursor focus and wiping unsaved text.
+4. **Inject Hostile Ad/Review XSS Chunk** — Streams `?xss=1` attack markup (`<script>`, `img onerror`, `javascript:` link) into a sponsored traveler review slot and proves `setHTML()` / allowlist sanitization strips every vector (`window.__pwned === undefined`).
 
 ## Endpoints
 
-- `GET /` — Interactive workbench UI (`?embed=1` collapses header/hero chrome and posts rAF `ResizeObserver` `aifocus:lab-height`).
+- `GET /` — Interactive Lisbon travel guide demo (`?embed=1` collapses header/hero chrome and posts rAF `ResizeObserver` `aifocus:lab-height`).
 - `GET /stream/article?delays=520,380,260,160,80&xss=0&mode=dpu&reserve=1&format=fragment` — Real Cloudflare Worker `TransformStream` emitting the skeleton immediately and flushing `<template for="...">` patches in parallel completion order with `Cache-Control: no-cache, no-transform` and `X-Accel-Buffering: no`.
-- `GET /api/presets` — Curated latency, CLS-trap, and XSS-probe presets.
+- `GET /api/presets` — Curated latency, CLS-jump, and XSS-probe presets.
 - `GET /api/health` — Runtime health and section configuration metadata.
 
 ## Local Checks

@@ -75,6 +75,7 @@ const GLOBAL_SAFE_ATTRS = new Set([
   "tabindex",
   "aria-label",
   "aria-live",
+  "aria-hidden",
 ]);
 
 const SAFE_DATA_ATTR_PREFIX = "data-";
@@ -954,12 +955,22 @@ export function applyDpuPatch(root, patch, options = {}) {
 
 /**
  * Eager JS Signal-like full-container re-render baseline.
- * Rebuilds the entire container DOM tree on every chunk update so the workbench
+ * Rebuilds the entire container DOM tree on every chunk update so the demo
  * can directly compare DOM churn, task time, and focus disruption against DPU.
  *
  * @param {Element} container
  * @param {Array<{ id: string, title: string, delayMs: number, html: string | null }>} slots
- * @param {{ reserveHeights: boolean, focusValue?: string }} options
+ * @param {{
+ *   reserveHeights: boolean,
+ *   focusValue?: string,
+ *   preserveInputValue?: boolean,
+ *   inputId?: string,
+ *   focusLabel?: string,
+ *   focusPlaceholder?: string,
+ *   statusText?: string,
+ *   statusDanger?: boolean,
+ *   clobberCount?: number
+ * }} options
  */
 export function renderEagerBaselineFullSubtree(container, slots, options) {
   const started = typeof performance !== "undefined" ? performance.now() : Date.now();
@@ -977,26 +988,53 @@ export function renderEagerBaselineFullSubtree(container, slots, options) {
   shell.className = "dpu-article-shell dpu-baseline-shell";
   shell.setAttribute("data-reserve", options.reserveHeights ? "1" : "0");
 
+  const inputId = options.inputId || "baseline-focus-input";
+  const preserveValue = options.preserveInputValue !== false;
+
   let nodesInserted = 1;
   for (let i = 0; i < slots.length; i += 1) {
     const slot = slots[i];
     if (slot.id === "sec-conclusion") {
       const focusBar = doc.createElement("div");
-      focusBar.className = "dpu-focus-probe-slot";
+      focusBar.className = options.statusDanger
+        ? "dpu-focus-probe-slot dpu-focus-clobbered"
+        : "dpu-focus-probe-slot";
+      focusBar.setAttribute("data-focus-anchor", "1");
+
+      const head = doc.createElement("div");
+      head.className = "dpu-focus-head";
+
       const lbl = doc.createElement("label");
       lbl.className = "dpu-focus-label";
-      lbl.setAttribute("for", "baseline-focus-input");
-      lbl.textContent = "Baseline focus probe (re-mounted on every full re-render):";
+      lbl.setAttribute("for", inputId);
+      lbl.textContent =
+        options.focusLabel || "Type your Lisbon packing note while it loads";
+
+      const pill = doc.createElement("span");
+      pill.id = "packing-note-status";
+      pill.className = options.statusDanger
+        ? "dpu-focus-pill dpu-focus-pill-danger"
+        : "dpu-focus-pill";
+      pill.textContent =
+        options.statusText || "Full-Page JS Replace · Re-mounted on every chunk";
+
+      head.appendChild(lbl);
+      head.appendChild(pill);
+
       const inp = doc.createElement("input");
-      inp.id = "baseline-focus-input";
+      inp.id = inputId;
       inp.className = "dpu-focus-input";
       inp.type = "text";
-      inp.value = options.focusValue || "";
-      inp.placeholder = "Type here — full-DOM re-render drops focus...";
-      focusBar.appendChild(lbl);
+      inp.value = preserveValue ? options.focusValue || "" : "";
+      inp.placeholder =
+        options.focusPlaceholder ||
+        "e.g., Walking shoes for Alfama hills, Navegante card, light jacket...";
+      inp.setAttribute("autocomplete", "off");
+
+      focusBar.appendChild(head);
       focusBar.appendChild(inp);
       shell.appendChild(focusBar);
-      nodesInserted += 3;
+      nodesInserted += 5;
     }
 
     const sectionEl = doc.createElement("section");
@@ -1014,16 +1052,29 @@ export function renderEagerBaselineFullSubtree(container, slots, options) {
     } else {
       const ph = doc.createElement("div");
       ph.className = "dpu-placeholder";
+      const phHead = doc.createElement("div");
+      phHead.className = "dpu-placeholder-head";
       const titleSpan = doc.createElement("span");
       titleSpan.className = "dpu-placeholder-title";
       titleSpan.textContent = slot.title;
       const metaSpan = doc.createElement("span");
       metaSpan.className = "dpu-placeholder-meta";
-      metaSpan.textContent = `Waiting in Signal store (${slot.delayMs}ms)...`;
-      ph.appendChild(titleSpan);
-      ph.appendChild(metaSpan);
+      metaSpan.textContent = `Waiting for JS full-DOM replace (${slot.delayMs} ms)…`;
+      phHead.appendChild(titleSpan);
+      phHead.appendChild(metaSpan);
+      ph.appendChild(phHead);
+
+      const bars = doc.createElement("div");
+      bars.className = "dpu-skeleton-bars";
+      bars.setAttribute("aria-hidden", "true");
+      for (const cls of ["dpu-skel-wide", "dpu-skel-med", "dpu-skel-short"]) {
+        const line = doc.createElement("span");
+        line.className = `dpu-skel-line ${cls}`;
+        bars.appendChild(line);
+      }
+      ph.appendChild(bars);
       sectionEl.appendChild(ph);
-      nodesInserted += 4;
+      nodesInserted += 8;
     }
 
     shell.appendChild(sectionEl);
