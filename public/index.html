@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DPU Out-of-Order Streaming — Declarative Partial Updates Workbench</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <nav class="breadcrumb" aria-label="Primary essays and specifications">
+        <a href="https://aifoc.us/headless-stopgap/" target="_blank" rel="noopener noreferrer">aifoc.us / Headless Stopgap</a>
+        <span class="sep" aria-hidden="true">/</span>
+        <a href="https://github.com/WICG/declarative-partial-updates" target="_blank" rel="noopener noreferrer">WICG DPU Spec</a>
+        <span class="sep" aria-hidden="true">·</span>
+        <a href="https://developer.mozilla.org/en-US/docs/Web/API/HTML_Sanitizer_API" target="_blank" rel="noopener noreferrer">HTML Sanitizer API (MDN)</a>
+        <span class="sep" aria-hidden="true">·</span>
+        <a href="https://github.com/PaulKinlan/dpu-out-of-order-streaming" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+      <div class="status-pills" aria-live="polite">
+        <span id="cap-dpu-pill" class="pill pill-warn">Native DPU: Checking…</span>
+        <span id="cap-sethtml-pill" class="pill pill-warn">setHTML(): Checking…</span>
+        <span id="cap-obs-pill" class="pill pill-warn">CLS/LoAF: Checking…</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-main">
+    <section class="hero" aria-labelledby="page-title">
+      <p class="kicker">Track 3 · Hypermedia &amp; Islands · Cloudflare TransformStream + WICG DPU</p>
+      <h1 id="page-title">DPU Out-of-Order Streaming Workbench</h1>
+      <p class="lede">
+        <strong>Problem &amp; Hypothesis:</strong> Parallel generated document sections finish with widely varying latencies (80 ms bottom conclusion vs. 520 ms top summary). Streaming an immediate HTML skeleton with <code>&lt;?start id="..."?&gt;...&lt;?end?&gt;</code> markers and flushing <code>&lt;template for="..." patch-mode="replace"&gt;</code> chunks out of order lowers Time-to-First-Contentful-Section with zero framework hydration, preserves mid-stream input focus, and neutralizes injected XSS via <code>setHTML()</code> / allowlist sanitization—unless unreserved upper sections expand and cause <code>CLS &gt; 0.1</code>.
+      </p>
+    </section>
+
+    <section class="why-callout" aria-label="Falsifiable hypothesis signals and starting steps">
+      <div class="why-callout-grid">
+        <div class="why-callout-item">
+          <span class="why-label">Confirm signal</span>
+          <p>Skeleton TTFB stays under <code>100 ms</code>; <code>sec-conclusion</code> paints at ~<code>80 ms</code> while <code>sec-intro</code> finishes at ~<code>520 ms</code> in canonical reading order; focus inside the mid-stream <code>&lt;input&gt;</code> survives patching; XSS probe leaves <code>window.__pwned === undefined</code>.</p>
+        </div>
+        <div class="why-callout-item">
+          <span class="why-label">Falsify signal</span>
+          <p>Switching to <strong>Unreserved Auto-Height</strong> lets late upper patches push settled lower sections downward, producing live <code>PerformanceObserver</code> <code>CLS &gt; 0.1</code>; meanwhile an eager JS full-DOM re-render baseline churns the entire subtree and drops active focus.</p>
+        </div>
+        <div class="why-callout-item">
+          <span class="why-label">What to try first</span>
+          <p>Run <strong>1. Out-of-Order Stream (Reserved)</strong>, then trigger <strong>2. Unreserved CLS Trap</strong> to observe real layout shifts, and run <strong>3. Adversarial XSS Chunk Probe</strong> to inspect stripped vectors.</p>
+        </div>
+      </div>
+    </section>
+
+    <nav class="lab-jump-bar" aria-label="Quick section navigation">
+      <a class="jump-pill jump-pill-demo" href="#live-demo">&#9654; Live Streaming Workbench</a>
+      <a class="jump-pill jump-pill-code" href="#developer-code">&lt;/&gt; How This Is Set Up</a>
+    </nav>
+
+    <div id="live-demo" class="live-demo-anchor" tabindex="-1"></div>
+
+    <section class="try-section" aria-labelledby="try-heading">
+      <div class="section-header">
+        <h2 id="try-heading">3 Things To Try</h2>
+        <span id="try-feedback" class="inline-status" aria-live="polite"></span>
+      </div>
+      <div class="try-grid">
+        <article class="try-card">
+          <h3>1. Stream Out of Order (Reserved Heights)</h3>
+          <p>
+            Streams <code>GET /stream/article?delays=520,380,260,160,80</code> over a Worker <code>TransformStream</code>. Bottom Conclusion arrives first (~80 ms) while Top Summary lands last (~520 ms) with reserved heights keeping <code>CLS ≈ 0</code>.
+          </p>
+          <div class="try-actions">
+            <button type="button" id="try-step-1" class="primary-btn">Run Out-of-Order Stream</button>
+          </div>
+        </article>
+
+        <article class="try-card">
+          <h3>2. Reproduce Falsify Signal (CLS &gt; 0.1)</h3>
+          <p>
+            Disables reserved min-height skeletons (<code>Auto-Height</code>) and delays upper chunks (<code>700ms / 540ms / 360ms</code>) after the bottom settles at <code>40ms</code>, triggering measurable <code>layout-shift</code> entries.
+          </p>
+          <div class="try-actions">
+            <button type="button" id="try-step-2" class="danger-btn">Trigger Unreserved CLS Trap</button>
+          </div>
+        </article>
+
+        <article class="try-card">
+          <h3>3. Inject Adversarial XSS Chunk</h3>
+          <p>
+            Enables <code>?xss=1</code> to stream an untrusted chunk containing an image error handler, an inline <code>&lt;script&gt;</code> block, and a <code>javascript:</code> link, verifying <code>setHTML()</code> / allowlist sanitization strips every vector.
+          </p>
+          <div class="try-actions">
+            <button type="button" id="try-step-3" class="secondary-btn">Run XSS Chunk Probe</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel controls-panel" aria-labelledby="controls-heading">
+      <div class="panel-header">
+        <div>
+          <h2 id="controls-heading">Stream Controls &amp; Feature-Detection Mode</h2>
+          <p class="panel-sub">Customize per-section Worker delays, toggle Native vs. Polyfill patching, switch height reservation, and race against Blocking SSR.</p>
+        </div>
+        <span id="stream-state-pill" class="pill pill-neutral">Stream: Idle</span>
+      </div>
+
+      <div id="capability-notice" class="notice-banner" role="status" aria-live="polite">
+        Detecting browser support for native Declarative Partial Updates, <code>Element.prototype.setHTML()</code> (<code>Sanitizer</code>), <code>layout-shift</code>, and <code>long-animation-frame</code>…
+      </div>
+
+      <form id="stream-config-form" class="config-grid">
+        <div class="field">
+          <label for="preset-select">Scenario Preset</label>
+          <select id="preset-select" name="preset">
+            <option value="out-of-order-default" selected>Default Out-of-Order (80ms -&gt; 520ms)</option>
+            <option value="cls-trap-unreserved">CLS Trap (Top Late 700ms, Unreserved)</option>
+            <option value="xss-chunk-probe">Adversarial XSS Chunk Injection</option>
+            <option value="top-down-append">In-Order Top-Down (No Upper Expansion)</option>
+            <option value="slow-tail-comparison">Slow-Tail 1200ms (vs. Blocking SSR)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="engine-mode-select">DOM Patch &amp; Sanitizer Engine</label>
+          <select id="engine-mode-select" name="engineMode">
+            <option value="auto" selected>Auto (Native setHTML if present, else Polyfill)</option>
+            <option value="native">Native setHTML() / DPU Only (strict capability check)</option>
+            <option value="polyfill">Polyfill (DOMParser + Allowlist Node Importer)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="height-mode-select">Skeleton Height Reservation</label>
+          <select id="height-mode-select" name="heightMode">
+            <option value="reserved" selected>Reserved Min-Height Skeletons (CLS ≈ 0)</option>
+            <option value="unreserved">Unreserved Auto-Height (Reproduces CLS &gt; 0.1)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="transport-mode-select">Worker Stream Strategy</label>
+          <select id="transport-mode-select" name="transportMode">
+            <option value="dpu" selected>Out-of-Order DPU TransformStream</option>
+            <option value="blocking">Blocking SSR (Wait for Slowest Section)</option>
+          </select>
+        </div>
+
+        <fieldset class="delay-fieldset full-span">
+          <legend>Per-Section Worker Latencies (ms, clamped 0–3000)</legend>
+          <div class="delay-inputs-grid">
+            <div class="field">
+              <label for="delay-intro">1. Top Summary (<code>sec-intro</code>)</label>
+              <input id="delay-intro" name="intro" type="number" min="0" max="3000" step="20" value="520">
+            </div>
+            <div class="field">
+              <label for="delay-intent">2. Intent Slot (<code>sec-intent</code>)</label>
+              <input id="delay-intent" name="intent" type="number" min="0" max="3000" step="20" value="380">
+            </div>
+            <div class="field">
+              <label for="delay-bench">3. Benchmark (<code>sec-bench</code>)</label>
+              <input id="delay-bench" name="bench" type="number" min="0" max="3000" step="20" value="260">
+            </div>
+            <div class="field">
+              <label for="delay-notes">4. Edge Notes (<code>sec-notes</code>)</label>
+              <input id="delay-notes" name="notes" type="number" min="0" max="3000" step="20" value="160">
+            </div>
+            <div class="field">
+              <label for="delay-conclusion">5. Conclusion (<code>sec-conclusion</code>)</label>
+              <input id="delay-conclusion" name="conclusion" type="number" min="0" max="3000" step="20" value="80">
+            </div>
+          </div>
+        </fieldset>
+
+        <div class="field full-span checkbox-field">
+          <label class="checkbox-label" for="xss-probe-toggle">
+            <input id="xss-probe-toggle" type="checkbox">
+            <span>Inject adversarial XSS chunk (<code>?xss=1</code>: image error handler, <code>&lt;script&gt;</code> tag, and <code>javascript:</code> href)</span>
+          </label>
+        </div>
+
+        <div class="form-actions full-span">
+          <button type="submit" id="run-stream-btn" class="primary-btn">Run Live Stream</button>
+          <button type="button" id="run-blocking-btn" class="secondary-btn">Race Blocking SSR Baseline</button>
+          <button type="button" id="test-focus-btn" class="secondary-btn">Run Automated Focus-Preservation Test</button>
+          <a id="raw-stream-link" class="link-btn" href="/stream/article?format=document&delays=520,380,260,160,80" target="_blank" rel="noopener noreferrer">Open Raw HTTP Stream ↗</a>
+        </div>
+      </form>
+    </section>
+
+    <section class="metrics-strip" aria-label="Live streaming telemetry metrics">
+      <article class="metric-card">
+        <span class="metric-label">TTFB / First Section</span>
+        <strong id="metric-ttfb" class="metric-value">—</strong>
+        <span id="metric-ttfb-sub" class="metric-sub">Skeleton arrival vs. fastest patch</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Out-of-Order Inversions</span>
+        <strong id="metric-inversions" class="metric-value">—</strong>
+        <span id="metric-order-sub" class="metric-sub">Canonical reading order check</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Live CLS (Observer)</span>
+        <strong id="metric-cls" class="metric-value">0.000</strong>
+        <span id="metric-cls-sub" class="metric-sub">Target &lt; 0.100 (0 shifts)</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">DPU vs. Eager JS Churn</span>
+        <strong id="metric-churn" class="metric-value">—</strong>
+        <span id="metric-loaf-sub" class="metric-sub">Task time &amp; LoAF entries</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Mid-Stream Focus</span>
+        <strong id="metric-focus" class="metric-value">—</strong>
+        <span id="metric-focus-sub" class="metric-sub">DPU range vs. Eager re-render</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">XSS Sanitizer Proof</span>
+        <strong id="metric-xss" class="metric-value">Idle</strong>
+        <span id="metric-xss-sub" class="metric-sub"><code>window.__pwned === undefined</code></span>
+      </article>
+    </section>
+
+    <section class="preview-split" aria-label="Live DPU streaming preview versus eager JS full-DOM re-render baseline">
+      <article class="panel preview-panel" aria-labelledby="dpu-preview-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="dpu-preview-heading">Live DPU Streaming Receiver</h2>
+            <p class="panel-sub">Surgical <code>&lt;?start id="..."?&gt;...&lt;?end?&gt;</code> Comment-range patching via <code>fetch().body.getReader()</code></p>
+          </div>
+          <span id="dpu-engine-badge" class="pill pill-neutral">Engine: Ready</span>
+        </div>
+        <div id="dpu-preview-root" class="stream-stage" data-reserve="1" aria-live="polite">
+          <p class="stage-empty">Click <strong>Run Live Stream</strong> above to stream real out-of-order DPU chunks from <code>GET /stream/article</code>.</p>
+        </div>
+      </article>
+
+      <article class="panel preview-panel" aria-labelledby="baseline-preview-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="baseline-preview-heading">Eager JS Full-DOM Re-Render Baseline</h2>
+            <p class="panel-sub">Rebuilds the entire container subtree on every arriving chunk to measure DOM churn, task time, and focus loss</p>
+          </div>
+          <span id="baseline-stats-badge" class="pill pill-neutral">Baseline: Ready</span>
+        </div>
+        <div id="baseline-preview-root" class="stream-stage" data-reserve="1" aria-live="polite">
+          <p class="stage-empty">Runs in parallel on the exact same arriving chunks for a direct side-by-side comparison.</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="inspector-section" aria-labelledby="inspector-heading">
+      <div class="section-header">
+        <h2 id="inspector-heading">Wire Stream, Sanitizer &amp; Observer Inspector</h2>
+        <span id="wire-summary-pill" class="mono-label">0 chunks received</span>
+      </div>
+
+      <div class="accordion-group">
+        <details class="inspector-details" name="wire" open>
+          <summary>1. Chronological Chunk Arrival Timeline &amp; Raw HTTP Stream</summary>
+          <div class="details-body">
+            <div class="table-wrap">
+              <table class="timeline-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Seq</th>
+                    <th scope="col">Section ID</th>
+                    <th scope="col">Doc Slot</th>
+                    <th scope="col">Configured Delay</th>
+                    <th scope="col">Arrived At</th>
+                    <th scope="col">Bytes</th>
+                    <th scope="col">DPU Patch</th>
+                    <th scope="col">Eager Rebuild</th>
+                  </tr>
+                </thead>
+                <tbody id="chunk-timeline-tbody">
+                  <tr><td colspan="8" class="empty-cell">No chunks received yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <h3 class="sub-heading">Raw HTTP Response Headers &amp; Streamed Chunks</h3>
+            <pre tabindex="0" class="code-view wire-pre"><code id="wire-raw-output" data-lang="html">Waiting for GET /stream/article…</code></pre>
+          </div>
+        </details>
+
+        <details class="inspector-details" name="wire">
+          <summary>2. Adversarial XSS Sanitizer Telemetry &amp; Vector Audit</summary>
+          <div class="details-body">
+            <div class="inspector-split">
+              <div>
+                <h3 class="sub-heading">Sanitizer Telemetry Summary</h3>
+                <pre tabindex="0" class="code-view compact-pre"><code id="xss-telemetry-json" data-lang="json">Enable "Inject adversarial XSS chunk" or click "Run XSS Chunk Probe" to inspect stripped elements, event attributes, and protocols.</code></pre>
+              </div>
+              <div>
+                <h3 class="sub-heading">Raw Untrusted Chunk Received on Wire (Inert Text Display)</h3>
+                <pre tabindex="0" class="code-view compact-pre"><code id="xss-raw-chunk" data-lang="html">No adversarial chunk received yet.</code></pre>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="inspector-details" name="wire">
+          <summary>3. PerformanceObserver Log (CLS layout-shift &amp; LoAF Entries)</summary>
+          <div class="details-body">
+            <div class="inspector-toolbar">
+              <span id="obs-counts-label" class="mono-label">0 layout-shift entries · 0 LoAF entries</span>
+              <button type="button" id="reset-obs-btn" class="secondary-btn">Reset Observer Counters</button>
+            </div>
+            <pre tabindex="0" class="code-view wire-pre"><code id="observer-log-output" data-lang="json">Waiting for layout-shift or long-animation-frame entries…</code></pre>
+          </div>
+        </details>
+
+        <details class="inspector-details" name="wire">
+          <summary>4. Active Receiver &amp; Sanitizer Module Source (public/lib/dpu-stream.js)</summary>
+          <div class="details-body">
+            <pre tabindex="0" class="code-view wire-pre"><code id="lib-source-code" data-lang="js">Loading /lib/dpu-stream.js…</code></pre>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section class="concept-grid" aria-label="Core architecture concepts">
+      <article class="concept-card">
+        <h2>1. The Problem</h2>
+        <p>
+          Generated pages combine fast cached blocks (80 ms) with slow model or database sections (500–4000 ms). Blocking SSR stalls TTFB until the slowest section completes, while client-side SPAs ship hydration JS that often rebuilds subtrees and drops active focus.
+        </p>
+      </article>
+      <article class="concept-card">
+        <h2>2. The Mechanism</h2>
+        <p>
+          A Cloudflare Worker <code>TransformStream</code> flushes the document skeleton immediately with <code>&lt;?start id="..."?&gt;...&lt;?end?&gt;</code> markers, then writes <code>&lt;template for="..." patch-mode="replace"&gt;</code> chunks as parallel generators complete out of order.
+        </p>
+      </article>
+      <article class="concept-card">
+        <h2>3. The Boundary &amp; Risks</h2>
+        <p>
+          Untrusted streamed patches require <code>setHTML()</code> / strict allowlist sanitization to strip <code>&lt;script&gt;</code>, <code>on*</code>, and <code>javascript:</code> vectors, and upper-document patches require reserved skeleton heights to keep <code>CLS &lt; 0.1</code>.
+        </p>
+      </article>
+    </section>
+
+    <figure class="diagram-card" aria-labelledby="arch-title">
+      <div class="arch-head">
+        <span class="arch-kicker">Architecture</span>
+        <span id="arch-title" class="arch-heading">Cloudflare TransformStream DPU Emitter &amp; Browser Surgical Range Patcher</span>
+      </div>
+
+      <div class="arch-origin-zone">
+        <div class="arch-zone-label">Single HTTP/2 Chunked Response · Out-of-Order Completion -&gt; Canonical DOM Order</div>
+        <div class="arch-flow">
+          <section class="arch-node arch-node-client" aria-label="Edge TransformStream Emitter">
+            <span class="arch-node-tag">Edge Stream Producer</span>
+            <h3 class="arch-node-title">Worker <code>TransformStream</code> <code class="arch-inline-file">src/worker.ts</code></h3>
+            <code class="arch-code-pill">GET /stream/article?delays=520,380,260,160,80</code>
+            <ul class="arch-bullets">
+              <li>Flushes skeleton immediately with <code>&lt;?start id="..."?&gt;...&lt;?end?&gt;</code> markers and <code>X-Accel-Buffering: no</code></li>
+              <li>Parallel timers write <code>&lt;template for="..." patch-mode="replace"&gt;</code> in completion order (80 ms -&gt; 520 ms)</li>
+            </ul>
+          </section>
+
+          <div class="arch-connector" aria-hidden="true">
+            <span class="arch-edge-label">Chunked HTML Stream</span>
+            <svg class="arch-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none">
+              <path d="M12 4v14m0 0-5-5m5 5 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <section class="arch-node arch-node-broker" aria-label="Browser DPU Receiver and Sanitizer">
+            <span class="arch-node-tag">Browser Receiver</span>
+            <h3 class="arch-node-title">DPU Stream Parser &amp; Sanitizer <code class="arch-inline-file">public/lib/dpu-stream.js</code></h3>
+            <ol class="arch-steps">
+              <li><code>fetch().body.getReader()</code> decodes UTF-8 chunks incrementally</li>
+              <li>Extracts complete <code>&lt;template for&gt;</code> payloads across chunk splits</li>
+              <li>Sanitizes via native <code>Element.prototype.setHTML()</code> or <code>DOMParser</code> allowlist importer (zero dangerous sinks)</li>
+              <li>Replaces ONLY nodes between <code>&lt;?start?&gt;</code> and <code>&lt;?end?&gt;</code> Comment nodes</li>
+            </ol>
+            <p class="arch-footnote">Measured live with <code>PerformanceObserver</code> (<code>layout-shift</code> + <code>long-animation-frame</code>).</p>
+          </section>
+
+          <div class="arch-connector" aria-hidden="true">
+            <span class="arch-edge-label">Measured Signals</span>
+            <svg class="arch-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none">
+              <path d="M12 4v14m0 0-5-5m5 5 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <div class="arch-outcomes" aria-label="Confirm and Falsify outcomes">
+            <section class="arch-node arch-node-allow" aria-label="Confirm Signal">
+              <span class="arch-status arch-status-allow">CONFIRM SIGNAL</span>
+              <h3 class="arch-node-title">Surgical Patch + Sanitized + Reserved</h3>
+              <code class="arch-code-pill arch-code-allow">CLS ≈ 0.000 · Focus Preserved · __pwned === undefined</code>
+              <div class="arch-chip-row" aria-label="Verified properties">
+                <span class="arch-chip">TTFB &lt; 100ms</span>
+                <span class="arch-chip">0 B Framework JS</span>
+                <span class="arch-chip">XSS Stripped</span>
+              </div>
+            </section>
+
+            <section class="arch-node arch-node-deny" aria-label="Falsify Signal">
+              <span class="arch-status arch-status-deny">FALSIFY SIGNAL</span>
+              <h3 class="arch-node-title">Unreserved Upper Expansion / Full Rebuild</h3>
+              <code class="arch-code-pill arch-code-deny">CLS &gt; 0.1 · Eager Baseline Drops Focus</code>
+              <p class="arch-note">Late top sections expanding above settled content cause real layout shifts unless heights are reserved or appended below.</p>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <section class="arch-worker-bar" aria-label="Security and framing policy">
+        <div class="arch-worker-head">
+          <h3 class="arch-worker-title">Zero-Sink Security Policy &amp; Edge Headers</h3>
+          <span class="arch-worker-badge">CSP + Sanitizer</span>
+        </div>
+        <p class="arch-worker-desc">
+          Enforces strict <code>script-src 'self'</code>, <code>Cache-Control: no-cache, no-transform</code>, <code>X-Accel-Buffering: no</code>, and <code>frame-ancestors</code> framing without <code>X-Frame-Options</code>. Client code contains zero unsafe HTML string-injection or dynamic-code sinks.
+        </p>
+      </section>
+
+      <figcaption>
+        Out-of-order chunks stream directly from a Cloudflare Worker <code>TransformStream</code> into surgical Comment-bounded DOM ranges while live observers track CLS, LoAF, focus continuity, and sanitizer vector removal.
+      </figcaption>
+    </figure>
+
+    <section id="developer-code" class="dev-blueprint" aria-label="How this lab is set up and developer code blueprint">
+      <div class="blueprint-header">
+        <span class="blueprint-eyebrow">How This Is Set Up</span>
+        <h2>Out-of-Order DPU Streaming vs. Blocking SSR</h2>
+        <p class="blueprint-intro">Replacing slowest-section blocking responses with immediate <code>&lt;?start id="..."?&gt;...&lt;?end?&gt;</code> skeletons and sanitized out-of-order <code>&lt;template for="..."&gt;</code> patches.</p>
+        <div class="blueprint-files" aria-label="Real implementation source files">
+          <span class="blueprint-files-label">Real source files:</span>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/dpu-out-of-order-streaming/blob/main/src/worker.ts" target="_blank" rel="noopener noreferrer">src/worker.ts</a>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/dpu-out-of-order-streaming/blob/main/src/stream-engine.ts" target="_blank" rel="noopener noreferrer">src/stream-engine.ts</a>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/dpu-out-of-order-streaming/blob/main/public/lib/dpu-stream.js" target="_blank" rel="noopener noreferrer">public/lib/dpu-stream.js</a>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/dpu-out-of-order-streaming/blob/main/public/app.js" target="_blank" rel="noopener noreferrer">public/app.js</a>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/dpu-out-of-order-streaming/blob/main/public/index.html" target="_blank" rel="noopener noreferrer">public/index.html</a>
+        </div>
+      </div>
+      <div class="blueprint-compare">
+        <div class="blueprint-col">
+          <span class="blueprint-col-label blueprint-label-today">Blocking SSR (Stalls on Slowest Section)</span>
+          <pre class="code-view blueprint-code" tabindex="0"><code data-lang="js">// TTFB blocked until slowest generator (520ms) finishes
+const [intro, intent, bench, notes, conclusion] =
+  await Promise.all(generators.map((g) =&gt; g.run()));
+return new Response(renderFullHtml(intro, conclusion));</code></pre>
+        </div>
+        <div class="blueprint-col">
+          <span class="blueprint-col-label blueprint-label-new">WICG DPU TransformStream (Out-of-Order + Sanitized)</span>
+          <pre class="code-view blueprint-code" tabindex="0"><code data-lang="html">&lt;!-- Flushed at TTFB ~10ms --&gt;
+&lt;section data-slot-id="sec-intro"&gt;&lt;?start id="sec-intro"?&gt;Pending…&lt;?end?&gt;&lt;/section&gt;
+&lt;section data-slot-id="sec-conclusion"&gt;&lt;?start id="sec-conclusion"?&gt;Pending…&lt;?end?&gt;&lt;/section&gt;
+
+&lt;!-- Flushed at 80ms (arrives before sec-intro) --&gt;
+&lt;template for="sec-conclusion" patch-mode="replace"&gt;
+  &lt;article&gt;Conclusion ready while top intro is still generating.&lt;/article&gt;
+&lt;/template&gt;</code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
